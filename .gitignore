@@ -1,0 +1,7 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Windows folder customization
+desktop.ini
+.silverwolf-folder.ico
