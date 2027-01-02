@@ -8,21 +8,26 @@
 #### 第二阶段
 两名玩家在不知道对方迷宫长成什么样子的情况下互相尝试走出对方的迷宫。如果撞墙则换对方行动，否则该玩家可以继续尝试，直到撞墙为止。
 
-## 网页版（电脑同屏）
+## 网页版（同屏 + 联机）
 
-除了 Python 窗口版，现在还提供了电脑浏览器版，规则与上面一致：
+除了 Python 窗口版，现在还提供了网页版，规则与上面一致：
 
-- 在线地址：<https://leyiqi-happy.github.io/Maze-Game/>
-- 支持 WASD、方向键，或点击相邻格子。
-- 保留两个阶段的交接遮屏。
-- 当前仍为同屏双人，暂不支持异地联机。
+- 同屏版（GitHub Pages）：<https://leyiqi-happy.github.io/Maze-Game/>
+- 支持 WASD、方向键、点击相邻格子，手机端提供虚拟方向键。
+- 联机版：两位玩家各用自己的设备加入同一个房间；服务器保管迷宫，只公开撞开的墙，支持断线重连和再来一局。
+- 联机模式需要房间服务器，GitHub Pages 上只发布同屏模式。联机版的部署需要域名和（中国大陆服务器）ICP 备案。
 
-本地运行：
+联机版本地运行：
 
 ```bash
+# 终端 1
 cd web
 npm install
+npm run server:dev
+
+# 终端 2
+cd web
 npm run dev
 ```
 
-更多说明见 [web/README.md](web/README.md)。
+更多说明、代码结构和部署方法见 [web/README.md](web/README.md)。

@@ -5,7 +5,6 @@
 
 import {
   BOARD_SIZE,
-  Maze,
   cellKey,
   normalizedWall,
   sameCell,
@@ -28,11 +27,13 @@ const MARGIN = 40;
 const EDGE = CANVAS_SIZE - MARGIN;
 const STEP = (EDGE - MARGIN) / BOARD_SIZE;
 const WALL_TOLERANCE = Math.min(15, STEP * 0.24);
+const TOUCH_WALL_TOLERANCE = Math.min(24, STEP * 0.28);
 
 export interface BoardDrawOptions {
-  maze: Maze;
+  start: Cell | null;
+  goal: Cell | null;
+  walls: readonly Wall[];
   setup?: boolean;
-  visibleWalls?: ReadonlySet<string>;
   visitedCells?: ReadonlySet<string>;
   position?: Cell | null;
   active?: boolean;
@@ -84,7 +85,7 @@ export class BoardRenderer {
     if (state === null) {
       return;
     }
-    const { maze, setup = false } = state;
+    const { setup = false, start, goal } = state;
     const dpr = Math.max(1, window.devicePixelRatio || 1);
     const pixelSize = Math.round(CANVAS_SIZE * dpr);
     if (this.canvas.width !== pixelSize || this.canvas.height !== pixelSize) {
@@ -104,9 +105,9 @@ export class BoardRenderer {
         let fill = (row + col) % 2 === 0 ? "#213e34" : "#27473b";
         if (state.visitedCells?.has(cellKey(cell))) {
           fill = VISITED_COLOR;
-        } else if (maze.start !== null && sameCell(cell, maze.start)) {
+        } else if (start !== null && sameCell(cell, start)) {
           fill = "#2e5348";
-        } else if (maze.goal !== null && sameCell(cell, maze.goal)) {
+        } else if (goal !== null && sameCell(cell, goal)) {
           fill = "#41405b";
         }
         this.ctx.fillStyle = fill;
@@ -137,35 +138,33 @@ export class BoardRenderer {
       EDGE - MARGIN,
     );
 
-    if (maze.start !== null) {
+    if (start !== null) {
       this.drawMarker(
-        maze.start,
+        start,
         "起",
         START_COLOR,
         state.position !== null && state.position !== undefined
-          && sameCell(maze.start, state.position),
+          && sameCell(start, state.position),
       );
     }
-    if (maze.goal !== null) {
+    if (goal !== null) {
       this.drawMarker(
-        maze.goal,
+        goal,
         "终",
         GOAL_COLOR,
         state.position !== null && state.position !== undefined
-          && sameCell(maze.goal, state.position),
+          && sameCell(goal, state.position),
       );
     }
     if (state.position !== null && state.position !== undefined) {
       const sharesCell =
-        (maze.start !== null && sameCell(state.position, maze.start))
-        || (maze.goal !== null && sameCell(state.position, maze.goal));
+        (start !== null && sameCell(state.position, start))
+        || (goal !== null && sameCell(state.position, goal));
       this.drawPiece(state.position, state.active === true, sharesCell);
     }
 
-    for (const [key, wall] of maze.walls) {
-      if (setup || state.visibleWalls?.has(key)) {
-        this.drawWall(wall);
-      }
+    for (const wall of state.walls) {
+      this.drawWall(wall);
     }
 
     this.drawPreview(state, setup);
@@ -271,7 +270,10 @@ export class BoardRenderer {
     }
     if (this.hover.type === "wall" && this.editMode === "wall") {
       const wall = this.hover.wall;
-      const exists = state.maze.hasWall(wall[0], wall[1]);
+      const targetKey = wallKey(wall[0], wall[1]);
+      const exists = state.walls.some(
+        (item) => wallKey(item[0], item[1]) === targetKey,
+      );
       const [x1, y1, x2, y2] = this.wallLine(wall);
       this.ctx.setLineDash([7, 5]);
       this.ctx.lineCap = "round";
@@ -332,7 +334,11 @@ export class BoardRenderer {
     return null;
   }
 
-  private wallAt(x: number, y: number): Wall | null {
+  private wallAt(
+    x: number,
+    y: number,
+    tolerance: number = WALL_TOLERANCE,
+  ): Wall | null {
     const cell = this.cellAt(x, y);
     if (cell === null) {
       return null;
@@ -345,9 +351,9 @@ export class BoardRenderer {
     const distanceX = Math.abs(gridX - columnLine) * STEP;
     const distanceY = Math.abs(gridY - rowLine) * STEP;
     const vertical =
-      columnLine > 0 && columnLine < BOARD_SIZE && distanceX <= WALL_TOLERANCE;
+      columnLine > 0 && columnLine < BOARD_SIZE && distanceX <= tolerance;
     const horizontal =
-      rowLine > 0 && rowLine < BOARD_SIZE && distanceY <= WALL_TOLERANCE;
+      rowLine > 0 && rowLine < BOARD_SIZE && distanceY <= tolerance;
     // 交点附近优先选最近的一条边，距离几乎相同时等待更明确的指向。
     if (vertical && horizontal && Math.abs(distanceX - distanceY) <= 3) {
       return null;
@@ -389,7 +395,11 @@ export class BoardRenderer {
       return;
     }
     if (state.setup === true && this.editMode === "wall") {
-      const wall = this.wallAt(point.x, point.y);
+      const tolerance =
+        event.pointerType === "touch"
+          ? TOUCH_WALL_TOLERANCE
+          : WALL_TOLERANCE;
+      const wall = this.wallAt(point.x, point.y, tolerance);
       if (wall !== null) {
         this.callbacks.onWall?.(wall[0], wall[1]);
       }
@@ -404,6 +414,11 @@ export class BoardRenderer {
   private handlePointerMove = (event: PointerEvent): void => {
     const state = this.state;
     if (state === null || state.setup !== true) {
+      return;
+    }
+    // 触屏没有真正的悬停，拖动时不要留下预览线。
+    if (event.pointerType === "touch") {
+      this.setHover(null);
       return;
     }
     const point = this.point(event);

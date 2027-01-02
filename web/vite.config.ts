@@ -7,4 +7,13 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
   },
+  server: {
+    proxy: {
+      // 开发时由 Vite 把 WebSocket 请求转发给本地房间服务器。
+      "/ws": {
+        target: "ws://127.0.0.1:3000",
+        ws: true,
+      },
+    },
+  },
 });

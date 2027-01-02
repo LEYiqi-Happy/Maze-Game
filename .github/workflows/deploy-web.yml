@@ -41,6 +41,9 @@ jobs:
 
       - name: Build
         working-directory: web
+        env:
+          # GitHub Pages 只有静态文件，没有房间服务器；线上联机版部署在独立服务器上。
+          VITE_ONLINE_ENABLED: "false"
         run: npm run build
 
       # 首次运行时尝试自动开启 Pages。若仓库权限不允许自动开启，

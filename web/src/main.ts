@@ -8,6 +8,8 @@ import {
   WALL_COLOR,
   type EditMode,
 } from "./board";
+import { directionFromEvent, eventKeyId } from "./input";
+import { OnlineApp } from "./online/onlineApp";
 import {
   DIRECTIONS,
   Game,
@@ -28,28 +30,6 @@ const EDIT_HINTS: Record<EditMode, string> = {
   wall: "点格子之间的边线来添加墙。再点一次可拆除。",
   start: "点一个格子，把它设为起点。",
   goal: "点一个格子，把它设为终点。",
-};
-
-const KEY_DIRECTIONS: Record<string, Direction> = {
-  w: "up",
-  s: "down",
-  a: "left",
-  d: "right",
-  arrowup: "up",
-  arrowdown: "down",
-  arrowleft: "left",
-  arrowright: "right",
-};
-
-const CODE_DIRECTIONS: Record<string, Direction> = {
-  KeyW: "up",
-  KeyS: "down",
-  KeyA: "left",
-  KeyD: "right",
-  ArrowUp: "up",
-  ArrowDown: "down",
-  ArrowLeft: "left",
-  ArrowRight: "right",
 };
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -78,10 +58,16 @@ function button(
   return node;
 }
 
+type AppMode = "local" | "online";
+
 class MazeChessApp {
   private readonly stageLabel: HTMLElement;
   private readonly body: HTMLElement;
   private readonly restartButton: HTMLButtonElement;
+  private readonly modeButton: HTMLButtonElement;
+  private readonly onlineEnabled: boolean;
+  private mode: AppMode = "local";
+  private online: OnlineApp | null = null;
 
   private mazes: [Maze, Maze] = [new Maze(), new Maze()];
   private game: Game | null = null;
@@ -105,22 +91,83 @@ class MazeChessApp {
     const stageLabel = document.getElementById("stage-label");
     const body = document.getElementById("body");
     const restartButton = document.getElementById("restart-button");
+    const modeButton = document.getElementById("mode-button");
     if (
       stageLabel === null
       || body === null
       || !(restartButton instanceof HTMLButtonElement)
+      || !(modeButton instanceof HTMLButtonElement)
     ) {
       throw new Error("页面缺少必要的容器。");
     }
     this.stageLabel = stageLabel;
     this.body = body;
     this.restartButton = restartButton;
+    this.modeButton = modeButton;
+    this.onlineEnabled = import.meta.env.VITE_ONLINE_ENABLED !== "false";
+    this.modeButton.hidden = !this.onlineEnabled;
 
     this.restartButton.addEventListener("click", () => this.restart());
+    this.modeButton.addEventListener("click", () => this.toggleMode());
     window.addEventListener("keydown", this.handleKeyDown);
     window.addEventListener("keyup", this.handleKeyUp);
     window.addEventListener("blur", () => this.pressedKeys.clear());
+
+    const roomId = new URLSearchParams(window.location.search).get("room");
+    if (this.onlineEnabled && roomId !== null && roomId.trim() !== "") {
+      this.enterOnline(roomId.trim().toUpperCase());
+    } else {
+      this.enterLocal();
+    }
+  }
+
+  private updateHeader(): void {
+    this.modeButton.hidden = !this.onlineEnabled;
+    this.modeButton.textContent =
+      this.mode === "online" ? "退出联机" : "联机对战";
+    this.restartButton.hidden = this.mode === "online";
+  }
+
+  private enterLocal(): void {
+    this.online?.destroy();
+    this.online = null;
+    this.mode = "local";
+    this.updateHeader();
     this.newGame();
+  }
+
+  private enterOnline(initialRoomId?: string): void {
+    this.online?.destroy();
+    this.clearStage();
+    this.mode = "online";
+    this.game = null;
+    this.pressedKeys.clear();
+    this.updateHeader();
+    this.online = new OnlineApp({
+      body: this.body,
+      setStage: (text) => {
+        this.stageLabel.textContent = text;
+      },
+      initialRoomId: initialRoomId ?? null,
+    });
+  }
+
+  private toggleMode(): void {
+    if (!this.onlineEnabled) {
+      return;
+    }
+    if (this.mode === "local") {
+      this.enterOnline();
+      return;
+    }
+    if (
+      this.online?.hasRoom()
+      && !window.confirm("离开房间吗？离开后房间会关闭。")
+    ) {
+      return;
+    }
+    this.online?.leave();
+    this.enterLocal();
   }
 
   private newGame(): void {
@@ -248,7 +295,12 @@ class MazeChessApp {
 
   private refreshEditor(): void {
     const maze = this.mazes[this.setupPlayer];
-    this.editorBoard?.draw({ maze, setup: true });
+    this.editorBoard?.draw({
+      start: maze.start,
+      goal: maze.goal,
+      walls: [...maze.walls.values()],
+      setup: true,
+    });
     if (this.wallCountEl !== null) {
       this.wallCountEl.textContent = `墙数  ${maze.wallCount} / ${WALL_LIMIT}`;
     }
@@ -418,10 +470,15 @@ class MazeChessApp {
               : "已结束";
         badge.classList.toggle("is-accent", active || won);
       }
+      const target = game.target(player);
+      const revealed = game.revealedWalls[player] ?? new Set<string>();
       this.playBoards[player]?.draw({
-        maze: game.target(player),
+        start: target.start,
+        goal: target.goal,
+        walls: [...target.walls]
+          .filter(([key]) => revealed.has(key))
+          .map(([, wall]) => wall),
         setup: false,
-        visibleWalls: game.revealedWalls[player],
         visitedCells: game.visitedCells[player],
         position: game.positions[player],
         active,
@@ -489,26 +546,21 @@ class MazeChessApp {
     this.refreshMatch(message);
   }
 
-  private directionFromEvent(event: KeyboardEvent): Direction | null {
-    const fromKey = KEY_DIRECTIONS[event.key.toLowerCase()];
-    if (fromKey !== undefined) {
-      return fromKey;
-    }
-    return CODE_DIRECTIONS[event.code] ?? null;
-  }
-
   private handleKeyDown = (event: KeyboardEvent): void => {
+    if (this.mode !== "local") {
+      return;
+    }
     const game = this.game;
     if (game === null || game.winner !== null) {
       return;
     }
-    const direction = this.directionFromEvent(event);
+    const direction = directionFromEvent(event);
     if (direction === null) {
       return;
     }
     event.preventDefault();
     // 长按产生的重复按键不能在撞墙换手后替下一位玩家移动。
-    const keyId = event.code || event.key.toLowerCase();
+    const keyId = eventKeyId(event);
     if (this.pressedKeys.has(keyId)) {
       return;
     }
@@ -517,7 +569,10 @@ class MazeChessApp {
   };
 
   private handleKeyUp = (event: KeyboardEvent): void => {
-    this.pressedKeys.delete(event.code || event.key.toLowerCase());
+    if (this.mode !== "local") {
+      return;
+    }
+    this.pressedKeys.delete(eventKeyId(event));
   };
 }
 

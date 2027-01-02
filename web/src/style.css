@@ -52,6 +52,19 @@ body {
   gap: 16px;
 }
 
+.header-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
 .title-block {
   min-width: 0;
 }
@@ -104,6 +117,12 @@ h1 {
   transform: translateY(1px);
 }
 
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
 .btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -139,6 +158,8 @@ h1 {
   height: auto;
   aspect-ratio: 1 / 1;
   border-radius: 4px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .subtitle {
@@ -407,5 +428,339 @@ h1 {
   .handoff-card {
     margin-top: 32px;
     padding: 22px 20px;
+  }
+}
+
+/* 联机模式 */
+
+.online-lobby {
+  width: 100%;
+}
+
+.online-card {
+  width: min(620px, 100%);
+  margin: 18px auto 0;
+  padding: 26px 30px 28px;
+}
+
+.online-card .card-title {
+  font-size: 21px;
+}
+
+.online-main-button {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 16px;
+  font-size: 15px;
+}
+
+.join-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.form-label {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.code-input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: #10241f;
+  color: var(--text);
+  font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.code-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.code-input::placeholder {
+  color: #698178;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.online-status {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.online-opponent {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.online-card .error {
+  margin-top: 8px;
+}
+
+.room-code-display {
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #10241f;
+  color: var(--accent);
+  font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-indent: 0.18em;
+  user-select: all;
+}
+
+.online-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.online-actions .btn {
+  flex: 1 1 180px;
+}
+
+.online-tabs {
+  display: none;
+  gap: 6px;
+  width: min(430px, 100%);
+  margin: 0 auto 10px;
+}
+
+.online-tab {
+  flex: 1 1 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.online-tab[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.online-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.online-footer {
+  width: 100%;
+  max-width: 872px;
+  margin: 12px auto 0;
+}
+
+.online-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  margin-top: 10px;
+}
+
+.online-controls-info {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.online-controls-info .play-hint {
+  margin: 0;
+}
+
+.online-controls-info .legend {
+  margin-top: 6px;
+}
+
+.dpad {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 46px);
+  grid-template-rows: repeat(3, 46px);
+  gap: 5px;
+}
+
+.dpad-button.btn {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.dpad-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.dpad-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.dpad-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.dpad-down {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.rematch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.rematch-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.connection-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 50;
+  max-width: calc(100vw - 32px);
+  padding: 8px 16px;
+  border: 1px solid #ffc47a;
+  border-radius: 999px;
+  background: #234b3e;
+  color: var(--warning);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  transform: translateX(-50%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #234b3e;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (max-width: 760px) {
+  .online-tabs {
+    display: flex;
+  }
+
+  .online-game[data-focus="self"] .play-card[data-board="opponent"],
+  .online-game[data-focus="opponent"] .play-card[data-board="self"] {
+    display: none;
+  }
+
+  .online-controls {
+    justify-content: center;
+  }
+
+  .online-controls-info {
+    flex-basis: 100%;
+  }
+
+  .online-footer {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  .online-card {
+    padding: 22px 18px;
+  }
+
+  .online-card .card-title {
+    font-size: 19px;
+  }
+
+  .room-code-display {
+    font-size: 34px;
+  }
+
+  .online-main-button {
+    padding: 12px 15px;
+  }
+
+  .join-box .btn {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .dpad {
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 52px);
+  }
+
+  .dpad-button.btn {
+    width: 52px;
+    height: 52px;
+    font-size: 20px;
+  }
+
+  .header {
+    flex-wrap: wrap;
+  }
+
+  .header-actions {
+    width: 100%;
+    justify-content: flex-start;
   }
 }
